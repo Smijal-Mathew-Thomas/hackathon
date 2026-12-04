@@ -1,0 +1,154 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#35205d" />
+    <meta
+      name="description"
+      content="Catch ten element creatures, fuse ten compounds, and collect twenty illustrated chemistry cards. An educational browser game made with Inglorious Engine."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <title>Element Fusion Lab</title>
+  </head>
+  <body>
+    <div class="app-shell">
+      <header class="site-header">
+        <a class="brand" href="./" aria-label="Element Fusion Lab home">
+          <span class="brand-mark" aria-hidden="true"
+            ><svg viewBox="0 0 48 56">
+              <path
+                d="M15 5h18v6l-4 2v13l13 21c2 4 0 6-4 6H10c-4 0-6-2-4-6l13-21V13l-4-2z"
+              />
+              <path
+                class="flask-liquid"
+                d="M14 37c9-8 14 5 21-1l6 12c1 2 0 3-3 3H10c-2 0-3-1-2-3z"
+              />
+              <circle cx="19" cy="41" r="3" />
+              <circle cx="29" cy="46" r="2" />
+              <circle cx="25" cy="31" r="2" /></svg
+          ></span>
+          <span
+            ><h1>ELEMENT <span>FUSION</span> <small>LAB</small></h1>
+            <p>Discover. Fuse. Learn Chemistry!</p></span
+          >
+        </a>
+        <span class="collection-label"
+          ><span aria-hidden="true">✦</span
+          ><span
+            ><strong>20 cards. One curious mind.</strong
+            ><small>10 elements + 10 compound creatures</small></span
+          ></span
+        >
+      </header>
+      <main>
+        <div class="game-topline">
+          <p><span class="status-dot"></span> YOUR LITTLE LABORATORY</p>
+          <div class="toolbar">
+            <button
+              id="sound-button"
+              type="button"
+              aria-label="Mute sounds"
+              aria-pressed="false"
+            >
+              <span aria-hidden="true">♪</span
+              ><span id="sound-label">Sound on</span></button
+            ><button
+              id="fullscreen-button"
+              type="button"
+              aria-label="Open game in fullscreen"
+            >
+              <svg viewBox="0 0 20 20" aria-hidden="true">
+                <path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4" /></svg
+              ><span>Full screen</span></button
+            ><button
+              id="restart-button"
+              type="button"
+              aria-label="Restart the game"
+            >
+              <span aria-hidden="true">↻</span><span>Restart</span>
+            </button>
+            <details class="help-menu">
+              <summary>How to play <span aria-hidden="true">?</span></summary>
+              <div class="help-popover">
+                <h2>A tiny chemistry adventure</h2>
+                <ol>
+                  <li>
+                    <strong>Lab:</strong> click or tap a floating creature to
+                    catch it. Your tray holds eight.
+                  </li>
+                  <li>
+                    <strong>Fuse:</strong> select two caught cards, then press
+                    FUSE! A matching pair becomes a new compound.
+                  </li>
+                  <li>
+                    <strong>Learn:</strong> read its fact and answer a quick
+                    quiz. A wrong answer still unlocks your card.
+                  </li>
+                  <li>
+                    <strong>Dex:</strong> collect all twenty cards. Tap an
+                    unlocked card to see it up close.
+                  </li>
+                </ol>
+                <p>
+                  If your tray is full, fuse a pair or select unwanted cards on
+                  the Fuse screen and release them.
+                </p>
+                <p class="science-note">
+                  Recipes select element types, not balanced equations. Real
+                  reactions need the right amounts and conditions. Card moves,
+                  weaknesses, and stability are game flavour.
+                </p>
+              </div>
+            </details>
+          </div>
+        </div>
+        <section
+          id="game-frame"
+          class="game-frame"
+          aria-label="Element Fusion Lab game"
+        >
+          <canvas
+            id="canvas"
+            width="800"
+            height="600"
+            tabindex="0"
+            aria-label="Element Fusion Lab. Click or tap a floating creature to catch it. Use Lab, Fuse, and Dex buttons along the bottom. Your inventory holds eight cards."
+            >Your browser needs Canvas support to play this game.</canvas
+          >
+          <p id="startup-error" class="startup-error" role="alert" hidden></p>
+        </section>
+        <div class="under-game">
+          <p>
+            <span aria-hidden="true">✧</span> Catch two elements. Make a
+            discovery. Learn something new.
+          </p>
+          <span>Click or tap to play <span aria-hidden="true">↗</span></span>
+        </div>
+        <p
+          id="game-status"
+          class="sr-only"
+          role="status"
+          aria-live="polite"
+        ></p>
+      </main>
+      <footer class="site-footer">
+        <span>No timer. Just curiosity.</span
+        ><span
+          >Built with
+          <a href="https://inglorious.dev/" target="_blank" rel="noreferrer"
+            >Inglorious Engine</a
+          >
+          · Byte-Sized Hackathon</span
+        >
+      </footer>
+    </div>
+    <noscript
+      ><p class="startup-error">
+        Enable JavaScript to play Element Fusion Lab.
+      </p></noscript
+    >
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

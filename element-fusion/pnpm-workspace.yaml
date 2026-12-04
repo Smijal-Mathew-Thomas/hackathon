@@ -1,0 +1,2 @@
+minimumReleaseAgeExclude:
+  - "@inglorious/engine@24.12.0"
