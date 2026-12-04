@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#35205d" />
+    <meta
+      name="description"
+      content="Catch ten element creatures, fuse ten compounds, and collect twenty illustrated chemistry cards."
+    />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/style.css" />
+    <title>Element Fusion Lab</title>
+  </head>
+  <body>
+    <div id="game-workspace" class="app-shell">
+      <header class="game-toolbar">
+        <div class="brand">
+          <span class="brand-mark" aria-hidden="true">⚗</span>
+          <h1>ELEMENT <span>FUSION</span> <small>LAB</small></h1>
+        </div>
+        <div class="toolbar-actions">
+          <button
+            id="sound-button"
+            type="button"
+            aria-label="Mute sounds"
+            aria-pressed="false"
+          >
+            <span aria-hidden="true">♪</span
+            ><span id="sound-label">Sound on</span>
+          </button>
+          <button
+            id="fullscreen-button"
+            class="fullscreen-button"
+            type="button"
+            aria-label="Open game in fullscreen"
+          >
+            <svg viewBox="0 0 20 20" aria-hidden="true">
+              <path d="M7 3H3v4m10-4h4v4M3 13v4h4m10-4v4h-4" /></svg
+            ><span id="fullscreen-label">Full screen</span>
+          </button>
+          <button
+            id="restart-button"
+            type="button"
+            aria-label="Restart the game"
+          >
+            <span aria-hidden="true">↻</span><span>Restart</span>
+          </button>
+          <details class="help-menu">
+            <summary>How to play <span aria-hidden="true">?</span></summary>
+            <div class="help-popover">
+              <h2>A tiny chemistry adventure</h2>
+              <ol>
+                <li>
+                  <strong>Lab:</strong> click or tap a floating creature to
+                  catch it. Your tray holds eight.
+                </li>
+                <li>
+                  <strong>Fuse:</strong> select two caught cards, then press
+                  FUSE! Watch the cauldron cook before your discovery appears.
+                </li>
+                <li>
+                  <strong>Learn:</strong> read the fact and answer one question.
+                  A wrong answer still unlocks the card.
+                </li>
+                <li>
+                  <strong>Dex:</strong> collect all twenty cards. Click an
+                  unlocked card to read it up close.
+                </li>
+              </ol>
+              <p>
+                The side panels show your ingredients at a larger size. Click
+                <strong>View card</strong> for a close-up. Select unwanted
+                samples and use <strong>Release selected</strong> if your tray
+                is full.
+              </p>
+              <p>
+                Use <strong>Full screen</strong> to expand the entire game.
+                Press <strong>Esc</strong> to leave fullscreen.
+              </p>
+              <p class="science-note">
+                Recipes select element types, not balanced equations. Card
+                moves, weaknesses, and stability are game flavour. Progress
+                lasts for this session.
+              </p>
+            </div>
+          </details>
+        </div>
+      </header>
+      <main id="play-area" class="play-area">
+        <section
+          id="preview-first"
+          class="preview-panel"
+          aria-label="First card preview"
+        >
+          <h2 class="preview-kicker">First element</h2>
+          <button class="preview-button" type="button" disabled>
+            <img class="preview-image" alt="" hidden /><span
+              class="preview-fallback"
+              aria-hidden="true"
+              hidden
+              >?</span
+            ><span class="preview-copy"
+              ><strong class="preview-name">Catch an element</strong
+              ><span class="preview-action"
+                >Your cards will appear here.</span
+              ></span
+            >
+          </button>
+          <p class="preview-note">A closer look at your discoveries.</p>
+        </section>
+        <section
+          id="game-frame"
+          class="game-frame"
+          aria-label="Element Fusion Lab game"
+        >
+          <canvas
+            id="canvas"
+            width="800"
+            height="600"
+            tabindex="0"
+            aria-label="Element Fusion Lab. Click or tap creatures to catch them. Use Lab, Fusion Cauldron, and Creature Dex along the bottom. Your inventory holds eight cards."
+            >Your browser needs Canvas support to play this game.</canvas
+          >
+          <p id="startup-error" class="startup-error" role="alert" hidden></p>
+        </section>
+        <section
+          id="preview-second"
+          class="preview-panel"
+          aria-label="Second card preview"
+        >
+          <h2 class="preview-kicker">Second element</h2>
+          <button class="preview-button" type="button" disabled>
+            <img class="preview-image" alt="" hidden /><span
+              class="preview-fallback"
+              aria-hidden="true"
+              hidden
+              >?</span
+            ><span class="preview-copy"
+              ><strong class="preview-name">Then choose a partner</strong
+              ><span class="preview-action"
+                >Two elements. One new discovery.</span
+              ></span
+            >
+          </button>
+          <p class="preview-note">No timer. Take your time.</p>
+        </section>
+      </main>
+      <p id="game-status" class="sr-only" role="status" aria-live="polite"></p>
+      <footer class="game-footer">
+        <span>Catch · Fuse · Discover</span
+        ><span
+          >20 collectible cards <span aria-hidden="true">✦</span> Built with
+          <a href="https://inglorious.dev/" target="_blank" rel="noreferrer"
+            >Inglorious Engine</a
+          ></span
+        >
+      </footer>
+    </div>
+    <noscript
+      ><p class="startup-error">
+        Enable JavaScript to play Element Fusion Lab.
+      </p></noscript
+    >
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
