@@ -1,0 +1,148 @@
+---
+name: engine
+description: "@inglorious/engine: 2D game loop on @inglorious/store - y-up coordinates, anchors, update/deltaTime, pause/quit, scenes and mappings, images, sprites, audio, particles and crowds, collision, IngloriousScript."
+---
+
+# @inglorious/engine
+
+Testing: [engine-best-practices](../engine-best-practices/SKILL.md). Events, fsm, scenes, patch: [store](../store/SKILL.md).
+
+`@inglorious/store` is a peer dependency: list it in the game's `package.json` next to the engine (`pnpm add @inglorious/engine @inglorious/store @inglorious/renderer-2d`). The engine creates the store; the game imports `fsm`, `scenes` and `patch` from the same copy.
+
+```javascript
+import { Engine } from "@inglorious/engine/core/engine";
+import { createRenderer } from "@inglorious/renderer-2d";
+
+const engine = new Engine(createRenderer(canvas), { types, entities, systems });
+await engine.init();
+engine.start(); // stop(), getState()
+```
+
+## Coordinates
+
+- World is y-up: `position` `[x, y, z]`, `y = 0` is the floor, gravity subtracts. `z` is depth, also up. renderer-2d draws `canvasY = viewportHeight - y - z`. Keep 2D games at `z = 0`.
+- `size` is `[width, height, depth]`.
+- `anchor` places sprite, shapes and collisions together; counts from left/bottom; default center. Use the named ones, never number pairs:
+
+```javascript
+import { BOTTOM_LEFT, TOP_LEFT } from "@inglorious/engine/physics/anchor.js";
+// TOP_LEFT, TOP_CENTER, TOP_RIGHT, LEFT, CENTER, RIGHT, BOTTOM_LEFT, BOTTOM_CENTER, BOTTOM_RIGHT
+```
+
+Set it on the entity, not on `image`. A collision shape may have its own `anchor`.
+
+## Events
+
+- Built-ins: `update` (deltaTime in seconds), `add`, `remove`, `pause`, `resume`, `quit`, `stateChange`.
+- Game events are broadcast and name their subject: `playerJump`, `enemyDestroy`.
+- Notified events are queued for the next pass. A pass sees the world as it was before it: be told a change and keep your own count (`remove` → `bricksLeft -= 1`), don't re-query.
+- `create`/`destroy` reach only their entity; `add`/`remove` broadcast. Release in `destroy` whatever `create` took (DOM listeners).
+- `stateChange` listeners check `entityId`.
+- An entity whose `type` isn't declared is an error (with a suggestion).
+- Always scale by `deltaTime`.
+
+## Pause and quit
+
+- `pause`/`resume`, or `pauseToggle` for one key or button (the `game` entity's own: it sends whichever is due, reading `paused`). `update` stops; other events flow; `updatesWhilePaused: true` on overlays.
+- A cutscene over a paused world: a state on the `game` entity (with `updatesWhilePaused: true`) whose `update` adds up `deltaTime`, and `phaseAt(phases, time)` from `animation/timeline.js` saying where it is: `phases` names each phase's seconds in order (`{ closeIn: 1, act: 2, pullBack: 1 }`), the answer is `{ name, progress, isDone }`; `durationOf(phases)` is the whole. Ease a phase's `progress` with a curve from utils `math/easing.js` (`easeInOutCubic`, `smoothstep`…) before `lerp`.
+- `quit` needs no handler (map `Escape: "quit"`); a state may define its own `quit` to override. The frame finishes, then the loop stops for good. Not sent over multiplayer.
+
+## Screens
+
+```javascript
+import { mappings } from "@inglorious/engine/behaviors/input/mappings.js";
+import { fsm } from "@inglorious/store/fsm";
+import { scenes } from "@inglorious/store/scenes";
+
+const types = {
+  Game: [
+    scenes({
+      menu: () => [createTitleEntity()],
+      play: (entity) => [...createPlayScene((entity.world ??= createWorld()))],
+    }),
+    mappings({
+      menu: { ArrowUp: "moveItemUp", Enter: "choose" },
+      play: { ArrowLeft: "moveLeft", Btn14: "moveLeft", Axis0: "moveLeftRight", Space: "fire" },
+      credits: {}, // deaf on purpose
+    }),
+    fsm({ menu: { choose: (entity) => { entity.state = "play"; } }, play: {} }),
+  ],
+};
+```
+
+- `scenes` only touches the difference between states (by id, `isDeepEqual`); shared entities survive. Hold expensive things on the entity.
+- `mappings`: one table for keys, buttons and axes per state; unmapped states are deaf; applied on `create` and `stateChange` via `mappingChange`.
+- Decorators replacing `create`/`stateChange` must call `type.create?.(...)` / `type.stateChange?.(...)`, or scenes break silently.
+
+## Images and audio
+
+```javascript
+const entities = {
+  images: { type: "Images", images: { breakout: { url: "/images/breakout.png" } } },
+  audio: { type: "Audio", sounds: { paddleHit: { url: "/sounds/paddle-hit.wav" }, music: { url: "/sounds/music.mp3", loop: true, volume: 0.25 } } },
+};
+api.notify("soundPlay", "paddleHit");
+api.notify("soundStop", "music");
+```
+
+- Declare assets in config, not the document (stories have no document). Preload with `<link rel="preload">` if wanted. An `image.src` on an entity loads on first draw.
+- Frames: `image` `{ id, src, imageSize (whole sheet), tileSize (default whole), x, y (pixels), frameSize }`. Uniform grids: `renderSprite` with tile indices. Frame-by-number helpers belong in the game.
+- Mirroring: `flippedHorizontally(16)`, `flippedVertically(4)` from `@inglorious/renderer-2d/image/flags.js`.
+- `tint` (multiplied, cached) on images; `color` only for `renderText`/`renderRectangle`.
+- Text: position is the line's top edge; `baseline: "middle"` etc.
+
+## Particles
+
+All particles of one look are one entity holding a typed-array pool (`entity.particles`), not one entity each.
+
+```javascript
+import { createParticles, emitBurst, particles } from "@inglorious/engine/behaviors/particles.js";
+import { renderParticles } from "@inglorious/renderer-2d/particles.js";
+
+types: { Particles: [{ render: renderParticles }, particles()] },
+entities: {
+  debris: createParticles({ id: "debris", capacity: 1024, size: v(8, 8, 0), layer: LAYER_PARTICLE,
+    image: { id: "particle", imageSize: [8, 8] } }), // no image: squares of `size`
+},
+
+// in any handler
+emitBurst(api, {
+  into: "debris", count: 64, position: v(100, 100, 0), spread: v(10, 10, 0),
+  lifetime: [0.5, 1], tint: "rgb(99, 155, 255)", acceleration: [v(-15, -80, 0), v(15, 0, 0)],
+  velocity, opacity,
+});
+```
+
+- `into` is the particles entity's id (`"particles"` by default); `emitBurst` notifies `#<into>:particlesBurst`. `burst(entity, params)` does it directly.
+- Look (`image`, `size`, `layer`, `anchor`) is per entity; per burst: position, spread, velocity, acceleration (drawn per axis between two corners; y-up, negative falls), lifetime range, opacity (fades to 0 over the life), tint. Another look → another particles entity.
+- Bursts past `capacity` emit what fits. Read in tests: `game.entity("debris").particles.count`, `.x[i]`, `.life[i]`; colour is `entity.tints[pool.tint[i]]`; `particleOpacity(pool, i)`.
+
+## Crowds
+
+Entities are for what is addressed one at a time (behaviours, events, collisions, ids). A crowd handled only as a whole (swarm, bullets without behaviours, board cells) goes in one entity as a pool: `createPool` / `addTo` / `removeFrom` from `@inglorious/utils/data-structures/pool.js` (see the utils skill). The entity updates it in a loop (from last to first when removing) and draws it in one `render`. Typed arrays survive the config merge and the store; under the default structural sharing they change in place (time travel won't show past crowds): use `updateStrategy: "copy-on-dispatch"` when past states matter. There is no entity pooling: short-lived entities are `add`ed (with a unique `id`) and `remove`d.
+
+## Collision
+
+- `collisions: { hitbox: { shape: "rectangle" } }` or `solid: true` (a rectangle of `size`; never implied by `size`).
+- `findCollision(entity, api.getEntities(), group?)` from `@inglorious/engine/collision/detection.js`.
+
+## Buttons, dragging, recording, the address
+
+- `button()` + `pressable()` (`behaviors/ui/button.js`): a button pressed by mouse or finger (give it `hitbox` and `touch` collisions); `pressable()` notifies its `event` with its `payload` (`{ type: "Button", event: "levelPlay", payload: 3 }`). Draw it with renderer-2d's `renderButton`.
+- `sceneDrag()` (`behaviors/input/scene-drag.js`), last in the type: a drag across the scene, mouse or first finger alike. It keeps `pointer` and `dragging` and calls the type's `sceneDrag(entity, { from, to }, api)` on each move, plus `sceneDragStart`/`sceneDragEnd` if defined.
+- `recorded(options)` (`behaviors/recorded.js`), last in the type: records an entity holding a deterministic simulation (seeded `createRng`, turned on fixed ticks) as how each run started and the input at each turn, saves it as JSON on `recordingSave` and plays it back on `replayLoad` (a dropped file: `onDroppedJSON` + `engine.notify`), notifying `replayStart`. The game says what its turn, state, start and input are through the options. With `storageKey` the session is also kept in local storage and carried on when the page opens again. The recorder underneath is `createRecorder`/`isSession` in `core/recorder.js`.
+- `core/address.js` keeps what is being played in the page's address so a reload keeps it: `pageInAddress`, `choiceInAddress(name, choices, fallback)`, `countInAddress(name, fallback)` read it; `noteInAddress`/`notePageInAddress` write it with `replaceState`, leaving a page served from a file alone.
+
+## Systems
+
+`systems: [{ update(state, deltaTime, api) {...} }]` run after entity handlers.
+
+## TypeScript
+
+- Engine and renderer-2d ship types per module (`@inglorious/engine/behaviors/physics/clamped.js`); shared ones from `@inglorious/engine`: `GameConfig`, `GameEntity` (the `game` entity), `Entity`, `GameApi`, `GameType<E>`, `Handler<E, Payload>`, `UpdateHandler<E>`, `Render<E>`. Never `declare module "@inglorious/engine/*"`.
+- Entities extend the renderer's: `CircleEntity`, `RectangleEntity`, `TextEntity` (font `size: number`), `ImageEntity`. Config: `export default { ... } satisfies GameConfig`. Tests: `game.entity<PlayerEntity>("player")`.
+- IngloriousScript operators need `// @ts-expect-error` on the line.
+
+## IngloriousScript
+
+With `babel-plugin-inglorious-script` only: `(position + velocity * dt) % worldSize` instead of `mod(add(position, scale(velocity, dt)), worldSize)` from `@inglorious/utils/math/vector.js`.
